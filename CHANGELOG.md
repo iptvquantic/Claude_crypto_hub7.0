@@ -8,6 +8,7 @@
 - **Sair vale só para este aparelho** (o padrão da biblioteca derrubava a conta em todos: sair no PC desconectava o celular). Trocar a senha continua desconectando os outros. Sair sem internet agora apaga a sessão de verdade.
 - Bibliotecas (login e gráficos) servidas pelo próprio site, com a mesma conferência de integridade; jsDelivr e unpkg ficam de reserva.
 - Site fora do ar ou internet muito lenta: abre a última página guardada depois de 5 s. Um erro passageiro do site não toma mais o lugar do app.
+- Servidor: **vigia dos sistemas** (migração `07_vigia.sql`, já aplicada): o próprio banco consulta LicitaFácil, Meu Caixa, NexusGov e Nexus Calendar ao longo do dia, para nenhum banco grátis pausar mesmo se o GitHub desligar os agendamentos.
 - Testes: `dev/test-conexao.mjs` (29 verificações) e duas checagens do Vault que dependiam do dia do mês.
 
 ## 3.6.2 — 14/11/2026 · Render: horas grátis bem aproveitadas (CREDIX acordado ~22 h por dia)
