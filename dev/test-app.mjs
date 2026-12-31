@@ -130,7 +130,7 @@ console.log('\n[1b] Gráfico: mira livre, arrastar na vertical, médias à escol
     ok(Math.abs(h1 - gb.h - 120) < 8, `arrastar a alça aumenta a altura (${Math.round(gb.h)} → ${Math.round(h1)} px)`);
     ok(await page.evaluate(() => (JSON.parse(localStorage.getItem('nx3:chh') || '{}')['ch-box'] || 0) > 0), 'a altura escolhida fica salva');
     const g2 = await page.evaluate(() => { const r = document.querySelector('#ch-box + .ch-grip').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
-    await page.mouse.click(g2.x, g2.y, { clickCount: 2 }); await sleep(500);
+    await page.mouse.click(g2.x, g2.y, { count: 2 }); await sleep(500);
     ok(await page.evaluate((h) => Math.abs(document.querySelector('#ch-box').getBoundingClientRect().height - h) < 4 && !JSON.parse(localStorage.getItem('nx3:chh') || '{}')['ch-box'], gb.h), 'dois cliques na alça voltam à altura padrão');
   }
   await shot(page, 'd-chart-novo', false);
@@ -301,7 +301,7 @@ console.log('\n[3] Conta (teste grátis) · Portfolio Vault');
   await page.click('#vf-coin'); await sleep(400); await page.click('#cp-list [data-k=b]'); await sleep(600);
   await page.type('#vf-qty', '1.234,5'); await page.type('#vf-unit', '2,5'); await sleep(200);
   ok(await page.$eval('#vf-amt', (e) => e.value === '3.086,25'), 'preço por unidade × quantidade preenche o total (formato brasileiro)');
-  await page.click('#vf-unit', { clickCount: 3 }); await page.keyboard.press('Backspace'); await page.keyboard.type('3'); await sleep(200);
+  await page.click('#vf-unit', { count: 3 }); await page.keyboard.press('Backspace'); await page.keyboard.type('3'); await sleep(200);
   ok(await page.$eval('#vf-unit', (e) => e.value === '3') && await page.$eval('#vf-amt', (e) => e.value === '3.703,5'), 'apagar e redigitar o preço por unidade não é sobrescrito');
   await page.focus('#vf-qty'); const qb = await page.$('#vf-qty'); const qbox = await qb.boundingBox(); await page.mouse.move(qbox.x + 10, qbox.y + 10); await page.mouse.wheel({ deltaY: 300 }); await sleep(200);
   ok(await page.$eval('#vf-qty', (e) => e.value === '1.234,5'), 'roda do mouse não muda a quantidade');
