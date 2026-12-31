@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-p6l2YM8r+XnuioOjLO33JYjoGgoRXFfF1JVI5L9VS/0=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js https://unpkg.com/@supabase/supabase-js@2.117.2/dist/umd/supabase.js https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https: wss://stream.binance.com:9443 wss://data-stream.binance.vision; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-7A/VDNBUcx1AABHvtNvhYDsrZtvWOpvMBTz4WrE2kOE=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js https://unpkg.com/@supabase/supabase-js@2.117.2/dist/umd/supabase.js https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https: wss://stream.binance.com:9443 wss://data-stream.binance.vision; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>NEXUS HUB · Painel de cripto e mercado ao vivo</title>
 <meta name="description" content="Painel em português com preços de cripto ao vivo, on-chain, juros (Fed e Copom), agenda econômica, Polymarket, notícias e carteira com preço médio. Cada número com fonte e horário.">
@@ -2421,8 +2421,8 @@ button.chip:disabled { opacity: .45; cursor: default; }
 // com fonte e data de conferência) ou AUSENTE ("—"). Nada de constante disfarçada de dado.
 // =====================================================================
 const NX = {
-  version: '3.6.4',
-  build: '20261231-1308-e6d8a18',
+  version: '3.6.5',
+  build: '20261231-2317-862b836',
   // Supabase (login e Portfolio Vault). Só a chave PUBLICÁVEL fica no código; a de serviço vive no servidor.
   supabaseUrl: 'https://ccgpmnqlqsuetqindwkb.supabase.co',
   supabaseKey: 'sb_publishable_O-IF8C1MFkpPJXRja5m2rA_Ny_XDDMW',
@@ -2575,12 +2575,13 @@ const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;
 function esc(s) { return s === null || s === undefined ? '' : String(s).replace(/[&<>"']/g, (c) => ESC[c]); }
 // Só links http(s); qualquer outra coisa vira "#"
 function safeUrl(u) { try { const x = new URL(String(u), location.href); return /^https?:$/.test(x.protocol) ? x.href : '#'; } catch { return '#'; } }
-// Texto de HTML externo (RSS) → texto puro
+// Texto de HTML externo (RSS) → texto puro. O DOMParser monta tudo num documento separado, sem script nem imagem:
+// nada do que veio de fora chega a rodar ou carregar
 function stripHtml(s) {
   if (!s) return '';
-  const d = document.createElement('div');
-  d.innerHTML = String(s).replace(/<(script|style)[\s\S]*?<\/\1>/gi, '');
-  return (d.textContent || '').replace(/\s+/g, ' ').trim();
+  const d = new DOMParser().parseFromString(String(s), 'text/html');
+  d.querySelectorAll('script,style').forEach((x) => x.remove());
+  return (d.documentElement.textContent || '').replace(/\s+/g, ' ').trim();
 }
 // Entidades HTML (&nbsp;, &amp;, &ccedil;…) → caractere; feeds RSS chegam com elas, às vezes duas vezes codificadas
 const _ENT = Object.fromEntries('AElig:198,Aacute:193,Acirc:194,Agrave:192,Aring:197,Atilde:195,Auml:196,Ccedil:199,ETH:208,Eacute:201,Ecirc:202,Egrave:200,Euml:203,Iacute:205,Icirc:206,Igrave:204,Iuml:207,Ntilde:209,OElig:338,Oacute:211,Ocirc:212,Ograve:210,Oslash:216,Otilde:213,Ouml:214,Scaron:352,THORN:222,Uacute:218,Ucirc:219,Ugrave:217,Uuml:220,Yacute:221,aacute:225,acirc:226,acute:180,aelig:230,agrave:224,amp:38,aring:229,atilde:227,auml:228,bdquo:8222,brvbar:166,bull:8226,ccedil:231,cedil:184,cent:162,copy:169,curren:164,dagger:8224,deg:176,divide:247,eacute:233,ecirc:234,egrave:232,emsp:8195,ensp:8194,eth:240,euml:235,euro:8364,frac12:189,frac14:188,frac34:190,gt:62,hellip:8230,iacute:237,icirc:238,iexcl:161,igrave:236,iquest:191,iuml:239,laquo:171,ldquo:8220,lrm:8206,lsquo:8216,lt:60,macr:175,mdash:8212,micro:181,middot:183,nbsp:160,ndash:8211,not:172,ntilde:241,oacute:243,ocirc:244,oelig:339,ograve:242,ordf:170,ordm:186,oslash:248,otilde:245,ouml:246,para:182,permil:8240,plusmn:177,pound:163,prime:8242,quot:34,raquo:187,rdquo:8221,reg:174,rlm:8207,rsquo:8217,sbquo:8218,scaron:353,sect:167,shy:173,sup1:185,sup2:178,sup3:179,szlig:223,thinsp:8201,thorn:254,times:215,trade:8482,uacute:250,ucirc:251,ugrave:249,uml:168,uuml:252,yacute:253,yen:165,yuml:255,zwj:8205,zwnj:8204'.split(',').map((x) => { const [k, v] = x.split(':'); return [k, String.fromCodePoint(+v)]; }));
@@ -9764,7 +9765,7 @@ async function wwReadSol(w) {
   return { src: 'Jupiter', a, hid, part, x: {} };
 }
 // TON: TonAPI (moeda e jettons com preço); reserva: Toncenter (só TON)
-const wwPctTxt = (s) => { const v = parseFloat(String(s || '').replace('−', '-').replace('%', '')); return isNum(v) ? v : null; };
+const wwPctTxt = (s) => { const v = parseFloat(String(s || '').replace(/−/g, '-').replace(/%/g, '')); return isNum(v) ? v : null; };
 async function wwReadTon(w) {
   try {
     await wwGate('tonapi.io', 1100);
@@ -10581,7 +10582,7 @@ ACT.alOn = async () => {
 async function alTest(quiet) {
   const j = await alFn({ action: 'test' });
   if (j.status === 429) { if (!quiet) toast(L('Espere alguns segundos para mandar outro teste.', 'Wait a few seconds before another test.'), { type: 'warn' }); return; }
-  if (!j.ok) throw new Error(j.detail || j.error || 'HTTP ' + j.status);
+  if (!j.ok) throw new Error(j.error === 'server' ? L('O servidor de alertas falhou por um instante. Tente de novo em alguns minutos.', 'The alerts server failed for a moment. Try again in a few minutes.') : j.error || 'HTTP ' + j.status);
   if (j.sent) toast(L(`Notificação de teste enviada para ${j.sent} aparelho${j.sent > 1 ? 's' : ''}. Confira a tela.`, `Test notification sent to ${j.sent} device${j.sent > 1 ? 's' : ''}. Check the screen.`), { type: 'ok', ms: 6000 });
   else {
     // o motivo que o serviço de notificações deu (ajuda o suporte a resolver de primeira)
