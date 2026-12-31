@@ -338,7 +338,7 @@ console.log('\n[3] Conta (teste grátis) · Portfolio Vault');
     await page.click('#vf-cancel'); await sleep(300);
     // o mesmo erro quando o preço do cadastro fica só um pouco acima da faixa do dia (dentro da folga de 12%)
     let d2 = null;
-    for (let n = 30; n < 1200 && !d2; n += 3) { const t = Math.floor((Date.now() - n * 864e5) / 864e5) * 864e5; const hi = Math.max(pricePath('BTCUSDT', t, live), pricePath('BTCUSDT', t + 864e5, live)) * 1.006; if (live > hi * 1.03 && live < hi * 1.09) d2 = new Date(t).toISOString().slice(0, 10); }
+    for (let n = 4; n < 2000 && !d2; n++) { const t = Math.floor((Date.now() - n * 864e5) / 864e5) * 864e5; const hi = Math.max(pricePath('BTCUSDT', t, live), pricePath('BTCUSDT', t + 864e5, live)) * 1.006; if (live > hi * 1.03 && live < hi * 1.09) d2 = new Date(t).toISOString().slice(0, 10); }
     supa.db.entries.push({ id: 'v-now2', user_id: supa.uid, type: 'buy', asset_id: 'bitcoin', sym: 'BTC', name: 'Bitcoin', binance_sym: 'BTCUSDT', date: d2, qty: 0.002, currency: 'USD', amount_usd: +(0.002 * live).toFixed(2), amount_brl: +(0.002 * live * 5.4).toFixed(2), fx_brl: 5.4, fee: 0, created_at: new Date(Date.now() - 20 * 60e3).toISOString(), updated_at: new Date().toISOString(), removed_at: null });
     await page.evaluate(() => vaultLoad(true)); await page.waitForFunction(() => VAULT.hist && vaultSuspects().some((x) => x.r.id === 'v-now2'), { timeout: 20000 }).catch(() => {}); await sleep(400);
     ok(!!d2 && await page.evaluate(() => { const x = vaultSuspects().find((y) => y.r.id === 'v-now2'); return !!x && x.kind === 'now'; }), `preço do cadastro só um pouco acima da faixa do dia também é reconhecido (${d2})`);
@@ -455,6 +455,8 @@ console.log('\n[3b] Vault: 2.500 lançamentos, contas conferidas, comparação e
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Vault com 2.500 lançamentos no celular sem rolagem lateral');
   await page.setViewport({ width: 1280, height: 860, deviceScaleFactor: 1 }); await sleep(800);
   ok(await page.$$eval('#v-perf .v-pft tbody tr', (a) => a.length >= 10).catch(() => false), 'Vault: desempenho por aporte em tabela');
+  // no fim do mês, as primeiras 60 linhas podem ser todas do mesmo mês: abre mais 120
+  await page.evaluate(() => { ACT.vaultMore(); ACT.vaultMore(); }); await sleep(300);
   ok(await page.$$eval('#v-list tr.v-mh', (a) => a.length >= 2).catch(() => false), 'Vault: histórico agrupado por mês');
   await page.click('#v-list [data-act=vaultSort][data-k=amt]'); await sleep(600);
   ok(await page.evaluate(() => { const v = [...document.querySelectorAll('#v-list tbody tr:not(.v-mh) td:nth-child(6) b')].slice(0, 5).map((b) => parseFloat(b.textContent.replace(/[^\d,]/g, '').replace(',', '.'))); return v.length === 5 && v.every((x, i) => i === 0 || x <= v[i - 1] + 0.01); }), 'Vault: ordenar o histórico pelo valor');

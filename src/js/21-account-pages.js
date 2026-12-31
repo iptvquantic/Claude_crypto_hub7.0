@@ -24,7 +24,7 @@ function plansHtml() {
   ];
   return `${pageHead(PAGES.plans, '')}
   ${i.k === 'master' ? `<div class="callout ok" style="margin-bottom:16px">${ico('crown', 18)}<span>${esc(L('Você é administrador: acesso PRO vitalício. Os pedidos de ativação dos clientes aparecem no Painel do administrador.', 'You are an admin: lifetime PRO access. Customer activation requests appear in the Admin panel.'))} <a href="#/admin" class="b">${esc(L('Abrir painel', 'Open panel'))}</a></span></div>` : ''}
-  ${ACCOUNT.user ? `<div class="callout ${i.pro ? 'info' : 'warn'}" style="margin-bottom:16px">${ico('user', 18)}<span>${esc(L('Sua situação:', 'Your status:'))} ${planBadge()}</span></div>` : `<div class="callout info" style="margin-bottom:16px">${ico('gift', 18)}<span>${esc(L('Comece com 15 dias grátis: crie sua conta e use tudo do PRO, sem cartão.', 'Start with 15 free days: create your account and use all PRO features, no card.'))} <button class="link-btn" data-act="signup">${esc(L('Criar conta grátis', 'Create free account'))}</button></span></div>`}
+  ${acctWaiting() ? `<div class="callout warn" style="margin-bottom:16px">${ico('user', 18)}<span>${esc(L('Sua situação:', 'Your status:'))} ${planBadge()}</span></div>` : ACCOUNT.user ? `<div class="callout ${i.pro ? 'info' : 'warn'}" style="margin-bottom:16px">${ico('user', 18)}<span>${esc(L('Sua situação:', 'Your status:'))} ${planBadge()}</span></div>` : `<div class="callout info" style="margin-bottom:16px">${ico('gift', 18)}<span>${esc(L('Comece com 15 dias grátis: crie sua conta e use tudo do PRO, sem cartão.', 'Start with 15 free days: create your account and use all PRO features, no card.'))} <button class="link-btn" data-act="signup">${esc(L('Criar conta grátis', 'Create free account'))}</button></span></div>`}
   <div class="plan-cards">${card('mensal')}${card('trimestral')}${card('anual', true)}</div>
   <div class="grid g-2 mt">
     <section class="panel">${panelHead('crown', L('O que o PRO inclui', 'What PRO includes'))}<div class="list">${feats.map(([ic, t, d]) => `<div class="li" style="align-items:flex-start">${ico(ic, 20)}<span class="grow"><span class="t" style="display:block">${esc(t)}</span><span class="m" style="font-size:13px;line-height:1.5">${esc(d)}</span></span></div>`).join('')}</div>${note(L('Todo o resto do NEXUS HUB (dashboard, gráficos, Top 100, índices, on-chain, ETFs, macro, agenda, Polymarket e notícias) é gratuito.', 'Everything else (dashboard, charts, Top 100, indices, on-chain, ETFs, macro, calendar, Polymarket and news) is free.'))}</section>
@@ -40,6 +40,7 @@ function plansHtml() {
 async function drawClaims() {
   const box = $('#pl-claim'); if (!box) return;
   const head = panelHead('check', L('Já pagou? Avise aqui', 'Paid? Let us know'), { sub: esc(L('Assim o administrador confere e ativa o seu PRO.', 'So the admin can verify and activate your PRO.')) });
+  if (acctWaiting()) { box.innerHTML = head + acctWaitBox(); return; }
   if (!ACCOUNT.user) { box.innerHTML = head + `<p class="small muted">${esc(L('Entre na sua conta (ou crie uma) antes de pagar, para o plano ficar ligado a você.', 'Sign in (or create an account) before paying, so the plan is linked to you.'))}</p><div class="row wrap mt" style="gap:8px"><button class="btn pri" data-act="signup">${esc(L('Criar conta', 'Create account'))}</button><button class="btn" data-act="login">${esc(L('Entrar', 'Sign in'))}</button></div>`; return; }
   if (planInfo().k === 'master') { box.innerHTML = head + `<p class="small muted">${esc(L('Contas de administrador não precisam de plano.', 'Admin accounts need no plan.'))}</p>`; return; }
   box.innerHTML = head + skel(3, 16);
@@ -83,6 +84,7 @@ function settingsHtml() {
 }
 function drawStAcct() {
   const box = $('#st-acct'); if (!box) return;
+  if (acctWaiting()) { box.innerHTML = panelHead('user', L('Sua conta', 'Your account')) + acctWaitBox(); return; }
   if (!ACCOUNT.user) { box.innerHTML = panelHead('user', L('Sua conta', 'Your account')) + `<p class="small muted">${esc(L('Crie uma conta grátis para salvar sua carteira e usar o PRO por 15 dias.', 'Create a free account to save your portfolio and try PRO for 15 days.'))}</p><div class="row wrap mt" style="gap:8px"><button class="btn pri" data-act="signup">${esc(L('Criar conta grátis', 'Create free account'))}</button><button class="btn" data-act="login">${esc(L('Entrar', 'Sign in'))}</button></div>`; return; }
   const p = ACCOUNT.profile || {};
   box.innerHTML = panelHead('user', L('Sua conta', 'Your account'), { right: planBadge() }) + `<div class="stack" style="gap:12px">

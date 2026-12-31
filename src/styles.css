@@ -297,6 +297,7 @@ body.sb-mini .app { grid-template-columns: var(--sb-w-min) minmax(0, 1fr); }
 }
 .acct-btn .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .acct-btn.guest { padding: 0 14px; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.acct-btn.lost { padding: 0 14px; } /* conta aberta neste aparelho, esperando a conexão */
 .ai-btn { color: var(--accent); }
 
 /* menu suspenso (tema, conta) */
@@ -969,6 +970,7 @@ body.tk-still .tk-track { animation: none !important; }
   .acct-btn { padding: 0 6px; }
   .acct-btn.guest { padding: 0 12px; }
   .acct-btn.guest .nm { display: inline; }
+  .acct-btn.lost { padding: 0 12px; }
   .pg-h { margin-bottom: 14px; }
   .panel { padding: 14px 14px 16px; }
   .tbl-wrap { margin: 0 -14px; padding: 0 14px; }

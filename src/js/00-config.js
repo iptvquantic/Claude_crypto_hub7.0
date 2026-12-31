@@ -5,7 +5,7 @@
 // com fonte e data de conferência) ou AUSENTE ("—"). Nada de constante disfarçada de dado.
 // =====================================================================
 const NX = {
-  version: '3.6.2',
+  version: '3.6.3',
   build: '__BUILD__',
   // Supabase (login e Portfolio Vault). Só a chave PUBLICÁVEL fica no código; a de serviço vive no servidor.
   supabaseUrl: 'https://ccgpmnqlqsuetqindwkb.supabase.co',
@@ -26,18 +26,18 @@ const NX = {
   support: '(22) 99105-3813',                 // WhatsApp de suporte (o mesmo do Meu Caixa)
   supportUrl: 'https://wa.me/5522991053813',
 };
-// Bibliotecas externas: versão fixa + integridade (SRI). Se o 1º endereço falhar, tenta o 2º.
+// Bibliotecas: versão fixa + integridade (SRI). A primeira vem do próprio site (src/static/lib-*.js, cópia do npm); se falhar, tenta os outros endereços.
 const LIBS = {
   sb: {
     global: 'supabase',
     sri: 'sha384-Rj26LVGvoeRVR6+mwQmFfcR3QOBEwT+ZmuCWpuiqeTzJpCs0ER4ITAWGb4Hiy3Ok',
-    urls: ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js',
+    urls: ['lib-supabase-2.117.2.js', 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js',
       'https://unpkg.com/@supabase/supabase-js@2.117.2/dist/umd/supabase.js'],
   },
   lwc: {
     global: 'LightweightCharts',
     sri: 'sha384-stKllnUqA9AD0gsKCuUtf5XlqAW7PwIgDagoNsTWkjkBmJ/GZ/uHTgEBxdLV2VSK',
-    urls: ['https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js',
+    urls: ['lib-charts-4.2.3.js', 'https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js',
       'https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js'],
   },
 };

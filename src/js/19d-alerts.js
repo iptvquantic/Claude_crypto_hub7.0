@@ -357,7 +357,7 @@ ACT.alEvDel = async (b) => {
 // sino nos eventos (página Eventos do mercado): marca ou desmarca o aviso daquele evento
 ACT.alEv = async (b) => {
   const e = typeof evById === 'function' ? evById(b.dataset.id) : null; if (!e) return;
-  if (!ACCOUNT.user) { toast(L('Entre na sua conta (grátis) para receber avisos no celular.', 'Sign in (free) to get alerts on your phone.'), { type: 'warn' }); return ACT.login(); }
+  if (!ACCOUNT.user) { if (!acctWaiting()) toast(L('Entre na sua conta (grátis) para receber avisos no celular.', 'Sign in (free) to get alerts on your phone.'), { type: 'warn' }); return ACT.login(); }
   b.disabled = true;
   try {
     if (AL.st !== 'ok') await alLoad(true);
@@ -394,6 +394,7 @@ ACT.alNew = (b) => { location.hash = '#/alerts' + (b.dataset.s ? '?s=' + encodeU
 
 // ---------- tela ----------
 function alHtml() {
+  if (acctWaiting()) return `<div class="panel">${acctWaitBox()}</div>`;
   if (!ACCOUNT.user) {
     return `<div class="panel hero al-hero">${emptyBox('bell-ring', L('Alertas no celular', 'Alerts on your phone'), esc(L('Receba uma notificação quando uma moeda chegar no preço que você quer e antes dos eventos que mexem com o mercado (Fed, Copom, inflação, emprego, vencimento de opções). Grátis com a sua conta.', 'Get a notification when a coin hits your price and before the events that move markets (Fed, Copom, inflation, jobs, option expiries). Free with your account.')),
       `<div class="row wrap" style="justify-content:center"><button class="btn pri" data-act="signup">${ico('user', 17)}${esc(L('Criar conta grátis', 'Create free account'))}</button><button class="btn" data-act="login">${ico('log-in', 17)}${esc(L('Já tenho conta', 'I have an account'))}</button></div>`)}

@@ -11,7 +11,8 @@ function loadScript(lib) {
   if (_libs[lib.global]) return _libs[lib.global];
   _libs[lib.global] = (async () => {
     let lastErr;
-    for (const url of lib.urls) {
+    for (const u of lib.urls) {
+      const url = new URL(u, location.href).href;
       try {
         await new Promise((res, rej) => {
           const s = document.createElement('script');

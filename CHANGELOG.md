@@ -1,5 +1,15 @@
 # Mudanças
 
+## 3.6.3 — 31/12/2026 · Falha de internet não tira mais ninguém da conta
+
+- Antes, se o navegador ficasse ~30 s sem falar com o servidor de contas com o acesso vencido, o site virava "visitante" (botão Entrar, páginas PRO com "Crie sua conta") mesmo com a conta ainda guardada no aparelho. Agora aparece "Reconectando…", as páginas da conta esperam com **Tentar agora** e tudo volta sozinho (3 s, 5 s, 8 s… até 30 s) quando o servidor responde. Só a recusa do servidor ou o "Sair" levam para "Entrar", e o site diz quando a sessão terminou.
+- Enquanto espera, nada da conta é lido nem gravado (um Portfolio Vault vazio enganaria). Com a conta já aberta, uma falha ao reler o plano não fecha as páginas PRO.
+- Login: falha de rede tenta mais 2 vezes sozinho; se não der, diz se é a internet, o servidor ou algo bloqueando (antivírus, extensão, VPN, rede) e entra sozinho quando o servidor responder. Senha errada continua respondendo na hora.
+- **Sair vale só para este aparelho** (o padrão da biblioteca derrubava a conta em todos: sair no PC desconectava o celular). Trocar a senha continua desconectando os outros. Sair sem internet agora apaga a sessão de verdade.
+- Bibliotecas (login e gráficos) servidas pelo próprio site, com a mesma conferência de integridade; jsDelivr e unpkg ficam de reserva.
+- Site fora do ar ou internet muito lenta: abre a última página guardada depois de 5 s. Um erro passageiro do site não toma mais o lugar do app.
+- Testes: `dev/test-conexao.mjs` (29 verificações) e duas checagens do Vault que dependiam do dia do mês.
+
 ## 3.6.2 — 14/11/2026 · Render: horas grátis bem aproveitadas (CREDIX acordado ~22 h por dia)
 
 - O Render grátis dá 750 h por mês para a conta inteira e desliga o serviço depois de 15 min sem acesso. Os monitores do UptimeRobot (de 5 em 5 min) deixavam as APIs do CREDIX e do LicitaFácil acordadas 24 h: ~650 h gastas até 14/11, e as horas acabariam por volta de 16/11 (o Render suspende tudo até o dia 1º).

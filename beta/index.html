@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-JVQ42lP+L2/IzGGN4TdEvk8+xsafDIeI0RSkiMFNn3c=' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https: wss://stream.binance.com:9443 wss://data-stream.binance.vision; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-16MmfDgqdTuTPoyL3I9Aabf7HhrDfCmPRFUjB50yzEY=' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https: wss://stream.binance.com:9443 wss://data-stream.binance.vision; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>NEXUS HUB · Painel de cripto e mercado ao vivo</title>
 <meta name="description" content="Painel em português com preços de cripto ao vivo, on-chain, juros (Fed e Copom), agenda econômica, Polymarket, notícias e carteira com preço médio. Cada número com fonte e horário.">
@@ -320,6 +320,7 @@ body.sb-mini .app { grid-template-columns: var(--sb-w-min) minmax(0, 1fr); }
 }
 .acct-btn .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .acct-btn.guest { padding: 0 14px; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.acct-btn.lost { padding: 0 14px; } /* conta aberta neste aparelho, esperando a conexão */
 .ai-btn { color: var(--accent); }
 
 /* menu suspenso (tema, conta) */
@@ -992,6 +993,7 @@ body.tk-still .tk-track { animation: none !important; }
   .acct-btn { padding: 0 6px; }
   .acct-btn.guest { padding: 0 12px; }
   .acct-btn.guest .nm { display: inline; }
+  .acct-btn.lost { padding: 0 12px; }
   .pg-h { margin-bottom: 14px; }
   .panel { padding: 14px 14px 16px; }
   .tbl-wrap { margin: 0 -14px; padding: 0 14px; }
@@ -2419,8 +2421,8 @@ button.chip:disabled { opacity: .45; cursor: default; }
 // com fonte e data de conferência) ou AUSENTE ("—"). Nada de constante disfarçada de dado.
 // =====================================================================
 const NX = {
-  version: '3.6.2',
-  build: '20261114-1644-dd769ae-beta',
+  version: '3.6.3',
+  build: '20261231-1111-de4f8ca-beta',
   // Supabase (login e Portfolio Vault). Só a chave PUBLICÁVEL fica no código; a de serviço vive no servidor.
   supabaseUrl: 'https://ccgpmnqlqsuetqindwkb.supabase.co',
   supabaseKey: 'sb_publishable_O-IF8C1MFkpPJXRja5m2rA_Ny_XDDMW',
@@ -2440,18 +2442,18 @@ const NX = {
   support: '(22) 99105-3813',                 // WhatsApp de suporte (o mesmo do Meu Caixa)
   supportUrl: 'https://wa.me/5522991053813',
 };
-// Bibliotecas externas: versão fixa + integridade (SRI). Se o 1º endereço falhar, tenta o 2º.
+// Bibliotecas: versão fixa + integridade (SRI). A primeira vem do próprio site (src/static/lib-*.js, cópia do npm); se falhar, tenta os outros endereços.
 const LIBS = {
   sb: {
     global: 'supabase',
     sri: 'sha384-Rj26LVGvoeRVR6+mwQmFfcR3QOBEwT+ZmuCWpuiqeTzJpCs0ER4ITAWGb4Hiy3Ok',
-    urls: ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js',
+    urls: ['lib-supabase-2.117.2.js', 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js',
       'https://unpkg.com/@supabase/supabase-js@2.117.2/dist/umd/supabase.js'],
   },
   lwc: {
     global: 'LightweightCharts',
     sri: 'sha384-stKllnUqA9AD0gsKCuUtf5XlqAW7PwIgDagoNsTWkjkBmJ/GZ/uHTgEBxdLV2VSK',
-    urls: ['https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js',
+    urls: ['lib-charts-4.2.3.js', 'https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js',
       'https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js'],
   },
 };
@@ -3594,7 +3596,8 @@ function loadScript(lib) {
   if (_libs[lib.global]) return _libs[lib.global];
   _libs[lib.global] = (async () => {
     let lastErr;
-    for (const url of lib.urls) {
+    for (const u of lib.urls) {
+      const url = new URL(u, location.href).href;
       try {
         await new Promise((res, rej) => {
           const s = document.createElement('script');
@@ -4004,12 +4007,26 @@ const AUTH_KEY = 'nx3-auth';
 const _acctSubs = new Set();
 function onAccount(fn) { _acctSubs.add(fn); return () => _acctSubs.delete(fn); }
 function hasStoredSession() { try { return !!localStorage.getItem(AUTH_KEY); } catch { return false; } }
+// a sessão guardada neste aparelho ainda vale? (a biblioteca só a apaga quando o servidor recusa ou a pessoa sai)
+function storedUser() { try { const s = JSON.parse(localStorage.getItem(AUTH_KEY)); return s && s.refresh_token && s.user && s.user.id ? s.user : null; } catch { return null; } }
+const netErr = (e) => !!e && (e.name === 'AuthRetryableFetchError' || e.status === 0 || e.status >= 500 || /fetch|network|load failed|falha ao carregar|timeout/i.test(String(e.message || e)));
+// Leitura ou login sem resposta em 20 s conta como falha de rede (antes a tela esperava sem fim). Gravação espera o
+// tempo que for: cortar no meio poderia gravar duas vezes.
+function netFetch(input, init = {}) {
+  const url = String((input && input.url) || input), m = String(init.method || 'GET').toUpperCase();
+  if (!(m === 'GET' || m === 'HEAD' || /\/auth\/v1\/|\/rpc\/my_profile/.test(url))) return fetch(input, init);
+  const c = new AbortController(), out = init.signal; let late = false;
+  if (out) { if (out.aborted) c.abort(); else out.addEventListener('abort', () => c.abort(), { once: true }); }
+  const t = setTimeout(() => { late = true; c.abort(); }, 20000);
+  return fetch(input, { ...init, signal: c.signal }).catch((e) => { throw late ? new TypeError('Failed to fetch (timeout)') : e; }).finally(() => clearTimeout(t));
+}
 let _sbp = null;
 function sbClient() {
   if (_sbp) return _sbp;
   _sbp = loadScript(LIBS.sb).then((lib) => {
     const c = lib.createClient(NX.supabaseUrl, NX.supabaseKey, {
       auth: { storageKey: AUTH_KEY, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+      global: { fetch: netFetch },
     });
     // não chamar o Supabase dentro do callback (trava a fila interna): agenda para depois
     c.auth.onAuthStateChange((ev, session) => { setTimeout(() => accountSync(session, ev), 0); });
@@ -4019,14 +4036,20 @@ function sbClient() {
 }
 let _syncSeq = 0;
 async function accountSync(session, ev) {
-  const seq = ++_syncSeq;
   const prevUid = ACCOUNT.user && ACCOUNT.user.id;
   if (!session || !session.user) {
+    // sessão guardada que não pôde ser renovada agora = falha de conexão, não é fim da conta: espera e volta sozinho
+    const kept = ev !== 'SIGNED_OUT' && storedUser();
+    if (kept) { if (!(ACCOUNT.profile && prevUid === kept.id)) accountLost(); return; }
+    ++_syncSeq; reconnStop();
+    const was = ACCOUNT.state, ended = !_leaving && was !== 'guest'; _leaving = false;
     Object.assign(ACCOUNT, { state: 'guest', user: null, profile: null, admin: false, pro: false, err: '' });
-    if (prevUid || ev === 'SIGNED_OUT') _accountChanged();
+    if (prevUid || was !== 'guest') _accountChanged();
     else { renderAccountChip(); }
+    if (ended) toast(L('Sua sessão terminou neste aparelho. Entre de novo.', 'Your session ended on this device. Please sign in again.'), { type: 'warn', ms: 9000 });
     return;
   }
+  const seq = ++_syncSeq; reconnStop();
   if (ev === 'TOKEN_REFRESHED' && prevUid === session.user.id && ACCOUNT.profile) { ACCOUNT.user = session.user; return; }
   ACCOUNT.user = session.user;
   if (ACCOUNT.state !== 'user') ACCOUNT.state = 'loading';
@@ -4036,9 +4059,9 @@ async function accountSync(session, ev) {
 async function loadProfile(seq = ++_syncSeq) {
   try {
     const sb = await sbClient();
-    const { data, error } = await sb.rpc('my_profile');
+    const { data, error, status } = await sb.rpc('my_profile');
     if (seq !== _syncSeq) return;
-    if (error) throw error;
+    if (error) throw Object.assign(new Error(error.message), { status });
     if (!data) throw new Error(L('perfil não encontrado', 'profile not found'));
     const st = Date.parse(data.server_time);
     Object.assign(ACCOUNT, { state: 'user', profile: data, admin: !!data.admin, pro: !!data.pro, skew: isNum(st) ? st - Date.now() : 0, err: '' });
@@ -4047,9 +4070,65 @@ async function loadProfile(seq = ++_syncSeq) {
     if (LS.get(k) !== todayISO()) { LS.set(k, todayISO()); sb.from('profiles').update({ last_seen_at: new Date().toISOString() }).eq('id', data.id).then(() => {}, () => {}); }
   } catch (e) {
     if (seq !== _syncSeq) return;
+    if (netErr(e)) {
+      // a conta já estava aberta: uma falha passageira não pode fechar as páginas PRO; senão, espera a conexão voltar
+      if (ACCOUNT.profile && ACCOUNT.user && ACCOUNT.profile.id === ACCOUNT.user.id) { ACCOUNT.state = 'user'; renderAccountChip(); return; }
+      if (storedUser()) { accountLost(); return; }
+    }
     Object.assign(ACCOUNT, { state: 'user', profile: null, admin: false, pro: false, err: String((e && e.message) || e) });
   }
   _accountChanged();
+}
+
+// ---------- conta sem conexão ----------
+// Falha de rede nunca tira ninguém da conta. Com a sessão guardada neste aparelho e o servidor sem resposta, o estado é
+// "lost": as páginas da conta avisam e o app volta a conectar sozinho (3 s, 5 s, 8 s… até 30 s). Nada da conta é lido
+// nem gravado nesse meio-tempo (user fica vazio). Só a recusa do servidor ou o "Sair" levam para "Entrar".
+const RECONN = { on: false, busy: false, n: 0, t: 0 };
+let _leaving = false;
+function reconnStop() { clearTimeout(RECONN.t); RECONN.on = false; RECONN.n = 0; }
+function accountLost() {
+  clearTimeout(RECONN.t);
+  if (!RECONN.on) { RECONN.on = true; RECONN.n = 0; }
+  if (ACCOUNT.state !== 'lost') {
+    Object.assign(ACCOUNT, { state: 'lost', user: null, profile: null, admin: false, pro: false, err: L('Sua conta continua aberta neste aparelho. Volto a conectar sozinho assim que o servidor responder.', 'You are still signed in on this device. It reconnects by itself as soon as the server answers.') });
+    _accountChanged();
+  }
+  RECONN.t = setTimeout(accountRetry, Math.min(30000, 3000 * 1.6 ** RECONN.n));
+}
+// o servidor de contas responde agora?
+async function accountPing() {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 8000);
+  try { return (await fetch(`${NX.supabaseUrl}/auth/v1/health`, { headers: { apikey: NX.supabaseKey }, cache: 'no-store', signal: c.signal })).ok; }
+  catch { return false; } finally { clearTimeout(t); }
+}
+async function accountRetry() {
+  if (!RECONN.on || RECONN.busy) return;
+  clearTimeout(RECONN.t); RECONN.busy = true; renderAccountChip();
+  let ses = null, gone = false;
+  try {
+    if (await accountPing()) {
+      const sb = await sbClient();
+      if (sb.auth.lastRefreshFailure) sb.auth.lastRefreshFailure = null; // a biblioteca guarda a última falha por 60 s; o servidor já respondeu
+      ses = (await sb.auth.getSession()).data.session; // renova o acesso se já passou da hora
+      gone = !ses && !storedUser(); // o servidor respondeu e recusou: a sessão acabou de verdade
+    }
+  } catch { /* continua tentando */ }
+  RECONN.busy = false;
+  if (!RECONN.on) { renderAccountChip(); return; }
+  if (ses) {
+    await accountSync(ses, 'RECONNECTED');
+    if (ACCOUNT.state === 'user') toast(L('Conexão com a sua conta de volta.', 'Your account is back online.'), { type: 'ok' });
+    return;
+  }
+  if (gone) { await accountSync(null, 'SIGNED_OUT'); return; }
+  RECONN.n++; renderAccountChip(); accountLost();
+}
+// a página espera a conta em vez de oferecer "criar conta" a quem já tem
+const acctWaiting = () => ACCOUNT.state === 'lost' || (ACCOUNT.state === 'loading' && !ACCOUNT.user);
+function acctWaitBox() {
+  if (ACCOUNT.state !== 'lost') return skel(4, 18);
+  return emptyBox('wifi-off', L('Sem conexão com a sua conta', 'No connection to your account'), esc(ACCOUNT.err), `<div class="row wrap" style="justify-content:center;gap:8px"><button class="btn sm pri" data-act="acctRetry">${ico('refresh-cw', 16)}${esc(L('Tentar agora', 'Try now'))}</button><button class="btn sm" data-act="loginOther">${ico('log-in', 16)}${esc(L('Entrar com e-mail e senha', 'Sign in with e-mail and password'))}</button></div>`);
 }
 function _accountChanged() {
   renderAccountChip();
@@ -4066,6 +4145,7 @@ function _accountChanged() {
 
 // ---------- plano ----------
 function planInfo() {
+  if (acctWaiting()) return { k: 'loading', pro: false, label: ACCOUNT.state === 'lost' ? L('Sem conexão com a sua conta', 'No connection to your account') : L('Carregando…', 'Loading…') };
   if (!ACCOUNT.user) return { k: 'guest', pro: false, label: L('Visitante', 'Guest') };
   const p = ACCOUNT.profile;
   if (!p) return { k: 'loading', pro: false, label: ACCOUNT.err ? L('Não foi possível ler seu plano', 'Could not read your plan') : L('Carregando…', 'Loading…') };
@@ -4094,6 +4174,8 @@ function proGate(p) {
     title = L('Teste grátis por 15 dias', '15-day free trial');
     text = L(`Crie sua conta (leva 30 segundos) e use ${feat} e todo o PRO por 15 dias, sem cartão.`, `Create your account (30 seconds) and use ${feat} and all PRO features for 15 days, no card needed.`);
     btns = `<button class="btn pri" data-act="signup">${ico('user', 17)}${esc(L('Criar conta grátis', 'Create free account'))}</button><button class="btn" data-act="login">${ico('log-in', 17)}${esc(L('Já tenho conta', 'I have an account'))}</button>`;
+  } else if (acctWaiting()) {
+    return `<div class="panel">${acctWaitBox()}</div>`;
   } else if (i.k === 'loading') {
     return `<div class="panel">${ACCOUNT.err ? emptyBox('wifi-off', L('Não foi possível confirmar seu plano', 'Could not confirm your plan'), esc(ACCOUNT.err), `<button class="btn sm" data-act="acctRetry">${ico('refresh-cw', 16)}${esc(L('Tentar de novo', 'Try again'))}</button>`) : skel(4, 18)}</div>`;
   } else if (i.k === 'blocked') {
@@ -4107,13 +4189,18 @@ function proGate(p) {
   }
   return `<div class="panel hero"><div class="empty">${ico('lock', 32)}<b>${esc(title)}</b><p>${esc(text)}</p><div class="row wrap" style="justify-content:center">${btns}</div></div></div>`;
 }
-ACT.acctRetry = () => loadProfile();
+ACT.acctRetry = () => { if (!RECONN.on) return loadProfile(); RECONN.n = 0; return accountRetry(); };
 
 // ---------- cabeçalho: botão da conta ----------
 function renderAccountChip() {
   const box = $('#acct'); if (!box) return;
   if (ACCOUNT.state === 'guest') {
     box.innerHTML = `<button class="acct-btn guest" data-act="login">${ico('log-in', 17)}<span class="nm">${esc(L('Entrar', 'Sign in'))}</span></button>`;
+    return;
+  }
+  if (ACCOUNT.state === 'lost') {
+    const tip = L('Sem conexão com a sua conta. Toque para tentar agora.', 'No connection to your account. Tap to try now.');
+    box.innerHTML = `<button class="acct-btn lost" data-act="acctRetry" title="${esc(tip)}" aria-label="${esc(tip)}">${RECONN.busy ? '<span class="spinner" style="width:14px;height:14px;border-width:2px"></span>' : ico('wifi-off', 17)}<span class="nm">${esc(L('Reconectando…', 'Reconnecting…'))}</span></button>`;
     return;
   }
   const name = (ACCOUNT.profile && ACCOUNT.profile.name) || (ACCOUNT.user && ACCOUNT.user.email) || '…';
@@ -4142,6 +4229,9 @@ const AUTH_ERR = {
   email: ['Confira o e-mail digitado.', 'Check the e-mail address.'],
   rate: ['Muitas tentativas a partir desta rede. Tente de novo em 1 hora.', 'Too many attempts from this network. Try again in 1 hour.'],
   busy: ['Cadastros limitados no momento. Tente mais tarde.', 'Sign-ups are limited right now. Try later.'],
+  offline: ['Você está sem internet. Assim que ela voltar, entro sozinho.', 'You are offline. I will sign you in as soon as it is back.'],
+  blocked: ['Sua internet funciona, mas este navegador não conseguiu falar com o servidor de contas. Antivírus, extensão, VPN ou a rede podem estar bloqueando: teste outra rede ou outro navegador. Entro sozinho assim que o servidor responder.', 'Your internet works, but this browser could not reach the account server. An antivirus, extension, VPN or the network may be blocking it: try another network or browser. I will sign you in as soon as the server answers.'],
+  server: ['O servidor de contas está com problema agora. Entro sozinho assim que ele voltar.', 'The account server has a problem right now. I will sign you in as soon as it is back.'],
   net: ['Sem conexão com o servidor de contas. Confira a internet e tente de novo.', 'Could not reach the account server. Check your connection and retry.'],
   terms: ['Para criar a conta, aceite os Termos e a Política de Privacidade.', 'To create an account, accept the Terms and Privacy Policy.'],
   name: ['Digite como quer ser chamado (até 80 letras).', 'Enter your name (up to 80 characters).'],
@@ -4173,6 +4263,7 @@ function authModal(mode = 'login') {
     ACT.seg_auth = (v) => setMode(v);
     setMode(mode);
     f.addEventListener('submit', (e) => { e.preventDefault(); authSubmit(m); });
+    f.addEventListener('input', () => { authWaitStop(); _authAuto = 0; });
     setTimeout(() => m.querySelector(mode === 'signup' ? '#au-name' : '#au-email').focus(), 40);
   } });
 }
@@ -4189,7 +4280,7 @@ async function authSubmit(m) {
     if (password.length < 8 || password.length > 72 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) return say(authErr('password'));
     if (!m.querySelector('#au-terms').checked) return say(authErr('terms'));
   } else if (!password) return say(authErr('invalid'));
-  go.classList.add('busy');
+  go.classList.add('busy'); authWaitStop(); let created = false;
   try {
     const sb = await sbClient();
     if (md === 'signup') {
@@ -4202,26 +4293,62 @@ async function authSubmit(m) {
       } catch { throw new Error('net'); }
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.ok) throw new Error(j.error || 'net');
-      LS.set('consent', { terms: true, at: new Date().toISOString(), v: 1 });
+      LS.set('consent', { terms: true, at: new Date().toISOString(), v: 1 }); created = true;
     }
-    const { error } = await sb.auth.signInWithPassword({ email, password });
-    if (error) throw new Error(/invalid/i.test(error.message) ? 'invalid' : error.message);
+    // falha de rede: tenta mais 2 vezes sozinho; senha errada responde na hora
+    for (let i = 0; ; i++) {
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (!error) break;
+      if (!netErr(error)) throw new Error(/invalid/i.test(error.message) ? 'invalid' : error.message);
+      if (i >= 2) throw error;
+      say(L('A conexão falhou. Tentando de novo…', 'Connection failed. Trying again…'), true);
+      await new Promise((r) => setTimeout(r, [1500, 3500][i]));
+    }
     closeModal();
     toast(md === 'signup' ? L('Conta criada! Seu teste PRO de 15 dias começou.', 'Account created! Your 15-day PRO trial started.') : L('Você entrou na sua conta.', 'Signed in.'), { type: 'ok' });
   } catch (e) {
     const k = String(e.message || e);
-    say(AUTH_ERR[k] ? authErr(k) : /fetch|network|load/i.test(k) ? authErr('net') : k);
+    if (created) { $$('.seg button', m).forEach((b) => b.setAttribute('aria-selected', String(b.dataset.v === 'login'))); ACT.seg_auth('login'); } // a conta já existe: daqui em diante é só entrar
+    if (AUTH_ERR[k]) say(authErr(k));
+    else if ((md === 'login' || created) && netErr(e)) await authNetFail(m, say, e);
+    else say(/fetch|network|load/i.test(k) ? authErr('net') : k);
   } finally { go.classList.remove('busy'); }
 }
-ACT.login = () => authModal('login');
-ACT.signup = () => authModal('signup');
+// Não deu mesmo: diz o motivo provável e, com a janela aberta, entra com o que já está digitado quando o servidor responder
+let _authWait = 0, _authAuto = 0;
+function authWaitStop() { clearInterval(_authWait); _authWait = 0; }
+async function siteUp() {
+  if (navigator.onLine === false) return false;
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 6000);
+  try { await fetch('manifest.webmanifest?t=' + Date.now(), { method: 'HEAD', cache: 'no-store', signal: c.signal }); return true; }
+  catch { return false; } finally { clearTimeout(t); }
+}
+async function authNetFail(m, say, err) {
+  say(authErr(err && err.status >= 500 ? 'server' : (await siteUp()) ? 'blocked' : 'offline'));
+  authWaitStop(); let n = 0;
+  _authWait = setInterval(async () => {
+    const f = m.isConnected && m.querySelector('#auth-f');
+    if (!f || f.dataset.mode !== 'login' || ++n > 120) { authWaitStop(); return; }
+    if (await accountPing() && _authWait) { authWaitStop(); if (++_authAuto <= 5) authSubmit(m); } // no máximo 5 entradas sozinhas
+  }, 5000 * (_authAuto + 1));
+}
+// quem já tem conta aberta neste aparelho não recebe "criar conta" quando é só a conexão que falhou
+const acctAsk = (mode) => { if (!acctWaiting()) return authModal(mode); toast(ACCOUNT.err || L('Abrindo a sua conta…', 'Opening your account…'), { type: 'warn', ms: 6000 }); if (RECONN.on) ACT.acctRetry(); };
+ACT.login = () => acctAsk('login');
+ACT.signup = () => acctAsk('signup');
+ACT.loginOther = () => authModal('login');
 ACT.forgot = () => {
   openModal({ title: L('Esqueci a senha', 'Forgot password'), body: `<p class="muted" style="line-height:1.6">${esc(L('Por segurança, a redefinição é feita pelo administrador: ele gera uma senha temporária para você, e você troca por uma nova em Configurações › Conta.', 'For security, resets are done by the admin: they generate a temporary password, then you change it in Settings › Account.'))}</p>${NX.support ? `<div class="callout info mt">${ico('message-circle', 18)}<span>${esc(L('Suporte: ', 'Support: '))}<a class="b" href="${esc(safeUrl(NX.supportUrl + '?text=' + encodeURIComponent('Olá! Esqueci a senha do NEXUS HUB. Meu e-mail é: ')))}" target="_blank" rel="noopener noreferrer">WhatsApp ${esc(NX.support)}</a></span></div>` : ''}`, foot: `<button class="btn" data-act="login">${esc(L('Voltar', 'Back'))}</button>` });
 };
 ACT.logout = async () => {
   closeMenus();
   try { if (typeof alForgetDevice === 'function') await Promise.race([alForgetDevice(), new Promise((r) => setTimeout(r, 3000))]); } catch { /* */ }
-  try { const sb = await sbClient(); await sb.auth.signOut(); } catch { /* sai localmente mesmo sem rede */ try { localStorage.removeItem(AUTH_KEY); } catch { /* */ } accountSync(null, 'SIGNED_OUT'); }
+  // só neste aparelho (o padrão da biblioteca derruba a conta em todos). Sem resposta em 4 s, sai daqui mesmo assim
+  _leaving = true;
+  try { await Promise.race([sbClient().then((sb) => sb.auth.signOut({ scope: 'local' })), new Promise((r) => setTimeout(r, 4000))]); } catch { /* */ }
+  if (hasStoredSession()) { try { localStorage.removeItem(AUTH_KEY); } catch { /* */ } }
+  if (ACCOUNT.state !== 'guest') accountSync(null, 'SIGNED_OUT');
+  _leaving = false;
   toast(L('Você saiu da conta.', 'Signed out.'), { type: 'ok' });
 };
 async function authToken() { const sb = await sbClient(); const { data } = await sb.auth.getSession(); return data && data.session ? data.session.access_token : null; }
@@ -4263,6 +4390,7 @@ ACT.closeAccount = () => {
       b.classList.add('busy');
       try {
         await accountFn({ action: 'close', confirm: 'EXCLUIR' });
+        _leaving = true;
         try { const sb = await sbClient(); await sb.auth.signOut({ scope: 'local' }); } catch { /* */ }
         try { localStorage.removeItem(AUTH_KEY); } catch { /* */ }
         closeModal(); accountSync(null, 'SIGNED_OUT');
@@ -4311,16 +4439,21 @@ ACT.exportMyData = async (el) => {
 // ---------- início ----------
 async function accountBoot() {
   renderAccountChip();
+  window.addEventListener('online', () => { if (RECONN.on) ACT.acctRetry(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) accountRetry(); });
   if (!hasStoredSession()) return;
   ACCOUNT.state = 'loading'; renderAccountChip();
+  // servidor lento ou fora: avisa logo (a biblioteca pode levar 30 s para desistir de renovar o acesso)
+  setTimeout(() => { if (ACCOUNT.state === 'loading' && !ACCOUNT.user && storedUser()) accountLost(); }, 8000);
   try {
     const sb = await sbClient();
     const { data } = await sb.auth.getSession();
     if (!data || !data.session) accountSync(null);
     // com sessão, o onAuthStateChange (INITIAL_SESSION) já chama accountSync
   } catch (e) {
+    if (storedUser()) { accountLost(); return; }
     Object.assign(ACCOUNT, { state: 'guest', err: String(e.message || e) });
-    renderAccountChip();
+    _accountChanged();
     toast(L('Não foi possível conectar ao servidor de contas agora. O painel funciona normalmente.', 'Could not reach the account server. The dashboard still works.'), { type: 'warn' });
   }
 }
@@ -10693,7 +10826,7 @@ ACT.alEvDel = async (b) => {
 // sino nos eventos (página Eventos do mercado): marca ou desmarca o aviso daquele evento
 ACT.alEv = async (b) => {
   const e = typeof evById === 'function' ? evById(b.dataset.id) : null; if (!e) return;
-  if (!ACCOUNT.user) { toast(L('Entre na sua conta (grátis) para receber avisos no celular.', 'Sign in (free) to get alerts on your phone.'), { type: 'warn' }); return ACT.login(); }
+  if (!ACCOUNT.user) { if (!acctWaiting()) toast(L('Entre na sua conta (grátis) para receber avisos no celular.', 'Sign in (free) to get alerts on your phone.'), { type: 'warn' }); return ACT.login(); }
   b.disabled = true;
   try {
     if (AL.st !== 'ok') await alLoad(true);
@@ -10730,6 +10863,7 @@ ACT.alNew = (b) => { location.hash = '#/alerts' + (b.dataset.s ? '?s=' + encodeU
 
 // ---------- tela ----------
 function alHtml() {
+  if (acctWaiting()) return `<div class="panel">${acctWaitBox()}</div>`;
   if (!ACCOUNT.user) {
     return `<div class="panel hero al-hero">${emptyBox('bell-ring', L('Alertas no celular', 'Alerts on your phone'), esc(L('Receba uma notificação quando uma moeda chegar no preço que você quer e antes dos eventos que mexem com o mercado (Fed, Copom, inflação, emprego, vencimento de opções). Grátis com a sua conta.', 'Get a notification when a coin hits your price and before the events that move markets (Fed, Copom, inflation, jobs, option expiries). Free with your account.')),
       `<div class="row wrap" style="justify-content:center"><button class="btn pri" data-act="signup">${ico('user', 17)}${esc(L('Criar conta grátis', 'Create free account'))}</button><button class="btn" data-act="login">${ico('log-in', 17)}${esc(L('Já tenho conta', 'I have an account'))}</button></div>`)}
@@ -12066,7 +12200,7 @@ function plansHtml() {
   ];
   return `${pageHead(PAGES.plans, '')}
   ${i.k === 'master' ? `<div class="callout ok" style="margin-bottom:16px">${ico('crown', 18)}<span>${esc(L('Você é administrador: acesso PRO vitalício. Os pedidos de ativação dos clientes aparecem no Painel do administrador.', 'You are an admin: lifetime PRO access. Customer activation requests appear in the Admin panel.'))} <a href="#/admin" class="b">${esc(L('Abrir painel', 'Open panel'))}</a></span></div>` : ''}
-  ${ACCOUNT.user ? `<div class="callout ${i.pro ? 'info' : 'warn'}" style="margin-bottom:16px">${ico('user', 18)}<span>${esc(L('Sua situação:', 'Your status:'))} ${planBadge()}</span></div>` : `<div class="callout info" style="margin-bottom:16px">${ico('gift', 18)}<span>${esc(L('Comece com 15 dias grátis: crie sua conta e use tudo do PRO, sem cartão.', 'Start with 15 free days: create your account and use all PRO features, no card.'))} <button class="link-btn" data-act="signup">${esc(L('Criar conta grátis', 'Create free account'))}</button></span></div>`}
+  ${acctWaiting() ? `<div class="callout warn" style="margin-bottom:16px">${ico('user', 18)}<span>${esc(L('Sua situação:', 'Your status:'))} ${planBadge()}</span></div>` : ACCOUNT.user ? `<div class="callout ${i.pro ? 'info' : 'warn'}" style="margin-bottom:16px">${ico('user', 18)}<span>${esc(L('Sua situação:', 'Your status:'))} ${planBadge()}</span></div>` : `<div class="callout info" style="margin-bottom:16px">${ico('gift', 18)}<span>${esc(L('Comece com 15 dias grátis: crie sua conta e use tudo do PRO, sem cartão.', 'Start with 15 free days: create your account and use all PRO features, no card.'))} <button class="link-btn" data-act="signup">${esc(L('Criar conta grátis', 'Create free account'))}</button></span></div>`}
   <div class="plan-cards">${card('mensal')}${card('trimestral')}${card('anual', true)}</div>
   <div class="grid g-2 mt">
     <section class="panel">${panelHead('crown', L('O que o PRO inclui', 'What PRO includes'))}<div class="list">${feats.map(([ic, t, d]) => `<div class="li" style="align-items:flex-start">${ico(ic, 20)}<span class="grow"><span class="t" style="display:block">${esc(t)}</span><span class="m" style="font-size:13px;line-height:1.5">${esc(d)}</span></span></div>`).join('')}</div>${note(L('Todo o resto do NEXUS HUB (dashboard, gráficos, Top 100, índices, on-chain, ETFs, macro, agenda, Polymarket e notícias) é gratuito.', 'Everything else (dashboard, charts, Top 100, indices, on-chain, ETFs, macro, calendar, Polymarket and news) is free.'))}</section>
@@ -12082,6 +12216,7 @@ function plansHtml() {
 async function drawClaims() {
   const box = $('#pl-claim'); if (!box) return;
   const head = panelHead('check', L('Já pagou? Avise aqui', 'Paid? Let us know'), { sub: esc(L('Assim o administrador confere e ativa o seu PRO.', 'So the admin can verify and activate your PRO.')) });
+  if (acctWaiting()) { box.innerHTML = head + acctWaitBox(); return; }
   if (!ACCOUNT.user) { box.innerHTML = head + `<p class="small muted">${esc(L('Entre na sua conta (ou crie uma) antes de pagar, para o plano ficar ligado a você.', 'Sign in (or create an account) before paying, so the plan is linked to you.'))}</p><div class="row wrap mt" style="gap:8px"><button class="btn pri" data-act="signup">${esc(L('Criar conta', 'Create account'))}</button><button class="btn" data-act="login">${esc(L('Entrar', 'Sign in'))}</button></div>`; return; }
   if (planInfo().k === 'master') { box.innerHTML = head + `<p class="small muted">${esc(L('Contas de administrador não precisam de plano.', 'Admin accounts need no plan.'))}</p>`; return; }
   box.innerHTML = head + skel(3, 16);
@@ -12125,6 +12260,7 @@ function settingsHtml() {
 }
 function drawStAcct() {
   const box = $('#st-acct'); if (!box) return;
+  if (acctWaiting()) { box.innerHTML = panelHead('user', L('Sua conta', 'Your account')) + acctWaitBox(); return; }
   if (!ACCOUNT.user) { box.innerHTML = panelHead('user', L('Sua conta', 'Your account')) + `<p class="small muted">${esc(L('Crie uma conta grátis para salvar sua carteira e usar o PRO por 15 dias.', 'Create a free account to save your portfolio and try PRO for 15 days.'))}</p><div class="row wrap mt" style="gap:8px"><button class="btn pri" data-act="signup">${esc(L('Criar conta grátis', 'Create free account'))}</button><button class="btn" data-act="login">${esc(L('Entrar', 'Sign in'))}</button></div>`; return; }
   const p = ACCOUNT.profile || {};
   box.innerHTML = panelHead('user', L('Sua conta', 'Your account'), { right: planBadge() }) + `<div class="stack" style="gap:12px">

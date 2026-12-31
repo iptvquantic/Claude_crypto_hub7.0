@@ -1,7 +1,8 @@
 // NEXUS HUB — service worker mínimo: deixa o app abrir sem internet com a última versão.
 // Nunca guarda respostas de APIs de mercado (dado velho pareceria atual) e não mexe em outros apps do domínio.
-const VERSION = 'nx3-20261107';
-const SHELL = ['./', 'icon.svg', 'icon-192.png', 'badge-96.png', 'manifest.webmanifest'];
+const VERSION = 'nx3-20261231';
+const SHELL = ['./', 'icon.svg', 'icon-192.png', 'badge-96.png', 'manifest.webmanifest', 'lib-supabase-2.117.2.js', 'lib-charts-4.2.3.js'];
+const ESPERA = 5000; // internet muito lenta: depois disso abre a página guardada (a nova fica para a próxima)
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).catch(() => {}).then(() => self.skipWaiting()));
 });
@@ -15,13 +16,25 @@ self.addEventListener('fetch', (e) => {
   const scope = new URL(self.registration.scope);
   if (url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return; // APIs e outros apps: direto na rede
   if (req.mode === 'navigate') {
-    // página: sempre a versão mais nova da rede; sem internet, a última guardada
-    e.respondWith(fetch(req).then((r) => { if (r.ok) { const cp = r.clone(); caches.open(VERSION).then((c) => c.put(url.pathname, cp)); } return r; })
-      .catch(() => caches.match(url.pathname).then((hit) => hit || caches.match(scope.pathname))));
+    // página: sempre a versão mais nova da rede; sem internet, com o site fora ou lenta demais, a última guardada
+    e.respondWith(pagina(e, req, url, scope));
     return;
   }
-  if (/\.(png|svg|webmanifest)$/.test(url.pathname)) e.respondWith(caches.match(req).then((hit) => hit || fetch(req)));
+  if (/\.(png|svg|webmanifest)$|\/lib-[\w.-]+\.js$/.test(url.pathname)) e.respondWith(caches.match(req).then((hit) => hit || fetch(req)));
 });
+async function pagina(e, req, url, scope) {
+  let guarda;
+  const rede = fetch(req).then((r) => { if (r.ok) { const cp = r.clone(); guarda = caches.open(VERSION).then((c) => c.put(url.pathname, cp)); } return r; });
+  const falhou = rede.catch(() => null);
+  e.waitUntil(falhou.then(() => guarda).catch(() => {})); // termina de guardar mesmo se a cópia já abriu
+  const boa = (r) => r && (r.ok || r.type === 'opaqueredirect' || (r.status >= 300 && r.status < 400) || r.status === 404);
+  const rapida = await Promise.race([falhou, new Promise((ok) => setTimeout(() => ok('lenta'), ESPERA))]);
+  if (rapida !== 'lenta' && boa(rapida)) return rapida;
+  const copia = await caches.match(url.pathname);
+  if (copia) return copia;
+  const r = await falhou; // página que ainda não está guardada: espera a internet o tempo que for
+  return boa(r) ? r : (await caches.match(scope.pathname)) || r || Response.error();
+}
 
 // ---------- alertas no celular (Web Push) ----------
 // O servidor do NEXUS manda {title, body, url, kind, tag}; aqui vira a notificação do aparelho.
