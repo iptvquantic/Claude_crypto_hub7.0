@@ -1,5 +1,10 @@
 # Mudanças
 
+## 3.6.4 — 31/12/2026 · Proteção mais apertada
+
+- A página só aceita código do próprio site e, de reserva, os 4 arquivos exatos das bibliotecas (antes valia qualquer pacote do jsDelivr e do unpkg).
+- Robôs do GitHub com as ações travadas por versão e Node 24.
+
 ## 3.6.3 — 31/12/2026 · Falha de internet não tira mais ninguém da conta
 
 - Antes, se o navegador ficasse ~30 s sem falar com o servidor de contas com o acesso vencido, o site virava "visitante" (botão Entrar, páginas PRO com "Crie sua conta") mesmo com a conta ainda guardada no aparelho. Agora aparece "Reconectando…", as páginas da conta esperam com **Tentar agora** e tudo volta sozinho (3 s, 5 s, 8 s… até 30 s) quando o servidor responde. Só a recusa do servidor ou o "Sair" levam para "Entrar", e o site diz quando a sessão terminou.

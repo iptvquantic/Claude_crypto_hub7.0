@@ -31,9 +31,12 @@ try { execSync(`node --check ${tmp}`, { stdio: 'pipe' }); } catch (e) { console.
 
 const body = '\n' + js + '\n';
 const hash = createHash('sha256').update(body, 'utf8').digest('base64');
+// reserva das bibliotecas (LIBS em 00-config.js): só os arquivos exatos — liberar o site inteiro do CDN aceitaria qualquer pacote
+const reserva = [...new Set([...js.matchAll(/'(https:\/\/(?:cdn\.jsdelivr\.net|unpkg\.com)\/[\w@./-]+\.js)'/g)].map((m) => m[1]))];
+if (reserva.length !== 4) throw new Error(`endereços de reserva das bibliotecas: esperava 4, achei ${reserva.length}`);
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'sha256-${hash}' https://cdn.jsdelivr.net https://unpkg.com`,
+  `script-src 'self' 'sha256-${hash}' ${reserva.join(' ')}`,
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
