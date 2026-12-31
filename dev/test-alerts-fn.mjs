@@ -86,6 +86,17 @@ const checks = [
   ['situação gravada', rows.alerts_status.length === 1 && rows.alerts_status[0].day_runs === 1],
   ['chave do agendador errada é recusada', (await globalThis.__h(new Request('https://x/', { method: 'POST', headers: { 'x-cron-key': 'errada' }, body: '{}' }))).status === 401],
 ];
+// falha interna: o motivo só vai para o nosso agendador, nunca para quem chama de fora
+{
+  const { rpc, auth } = globalThis.__sb, ce = console.error; let avisos = 0; console.error = () => { avisos++; };
+  const cai = async () => { throw new Error('segredo interno do banco'); };
+  globalThis.__sb.rpc = cai; globalThis.__sb.auth = { getUser: cai };
+  const casa = await globalThis.__h(new Request('https://x/', { method: 'POST', headers: { 'x-cron-key': 'K'.repeat(64) }, body: '{"mode":"cron"}' })), a = await casa.json();
+  const fora = await globalThis.__h(new Request('https://x/', { method: 'POST', headers: { authorization: 'Bearer abc' }, body: '{"action":"test"}' })), b = await fora.json();
+  Object.assign(globalThis.__sb, { rpc, auth }); console.error = ce;
+  checks.push(['falha interna: o motivo vai para o agendador e para o registro, nunca para quem chama de fora',
+    casa.status === 500 && /segredo/.test(a.detail || '') && fora.status === 500 && b.error === 'server' && !/segredo/.test(JSON.stringify(b)) && avisos === 2]);
+}
 let bad = 0; for (const [n, ok] of checks) { console.log((ok ? '✓ ' : '✗ ') + n); if (!ok) bad++; }
 if (bad) { console.log(JSON.stringify(j), { fired, stale, pushes, flaky, devs: rows.push_devices.length, log: rows.alert_log.length }); process.exit(1); }
 console.log('✅ função alerts (agendador): ' + checks.length + ' verificações');

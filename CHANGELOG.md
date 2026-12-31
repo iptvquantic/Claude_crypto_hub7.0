@@ -1,5 +1,11 @@
 # Mudanças
 
+## 3.6.5 — 31/12/2026 · Limpeza dos avisos de segurança
+
+- Texto que vem de fora (RSS, IBGE) agora é lido num documento separado, onde nenhum script nem imagem roda ou carrega; antes a barreira era só a política de segurança da página.
+- Função `alerts` (v3): numa falha interna, o motivo só vai para o agendador do próprio banco; quem chama de fora recebe um aviso simples.
+- GitHub: análise de segurança do código (CodeQL) toda semana e a cada mudança; o código principal não pode mais ser apagado nem reescrito.
+
 ## 3.6.4 — 31/12/2026 · Proteção mais apertada
 
 - A página só aceita código do próprio site e, de reserva, os 4 arquivos exatos das bibliotecas (antes valia qualquer pacote do jsDelivr e do unpkg).

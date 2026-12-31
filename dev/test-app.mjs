@@ -90,6 +90,7 @@ console.log('\n[1b] Gráfico: mira livre, arrastar na vertical, médias à escol
   await page.waitForFunction(() => window.CH && CH.cs && document.querySelector('#ch-box canvas'), { timeout: 15000 }).catch(() => {});
   await sleep(1500);
   ok(await page.evaluate(() => CH.ch.options().crosshair.mode === 0), 'mira livre: o preço segue o mouse (não gruda na vela)');
+  ok(await page.evaluate(async () => { const t = stripHtml('<title>T:</title> <img src="data:x" onerror="window.__inj=1"><script>window.__inj=2</scr' + 'ipt><style>p{}</style><svg onload="window.__inj=3"></svg><p>Juros <b>sobem</b>&nbsp;&amp; dólar</p>'); await new Promise((r) => setTimeout(r, 250)); return t === 'T: Juros sobem & dólar' && !window.__inj; }), 'texto de fora (RSS) vira só texto: nada dele roda nem carrega');
   ok(await page.$('#ch-rsi canvas') !== null, 'RSI 14 aparece em painel próprio');
   const r0 = await page.evaluate(() => { const ps = CH.ch.priceScale('right'); return CH.cs.coordinateToPrice(200); });
   const bx = await (await page.$('#ch-box')).boundingBox();

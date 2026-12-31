@@ -112,7 +112,7 @@ ACT.alOn = async () => {
 async function alTest(quiet) {
   const j = await alFn({ action: 'test' });
   if (j.status === 429) { if (!quiet) toast(L('Espere alguns segundos para mandar outro teste.', 'Wait a few seconds before another test.'), { type: 'warn' }); return; }
-  if (!j.ok) throw new Error(j.detail || j.error || 'HTTP ' + j.status);
+  if (!j.ok) throw new Error(j.error === 'server' ? L('O servidor de alertas falhou por um instante. Tente de novo em alguns minutos.', 'The alerts server failed for a moment. Try again in a few minutes.') : j.error || 'HTTP ' + j.status);
   if (j.sent) toast(L(`Notificação de teste enviada para ${j.sent} aparelho${j.sent > 1 ? 's' : ''}. Confira a tela.`, `Test notification sent to ${j.sent} device${j.sent > 1 ? 's' : ''}. Check the screen.`), { type: 'ok', ms: 6000 });
   else {
     // o motivo que o serviço de notificações deu (ajuda o suporte a resolver de primeira)

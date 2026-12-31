@@ -635,7 +635,7 @@ async function wwReadSol(w) {
   return { src: 'Jupiter', a, hid, part, x: {} };
 }
 // TON: TonAPI (moeda e jettons com preço); reserva: Toncenter (só TON)
-const wwPctTxt = (s) => { const v = parseFloat(String(s || '').replace('−', '-').replace('%', '')); return isNum(v) ? v : null; };
+const wwPctTxt = (s) => { const v = parseFloat(String(s || '').replace(/−/g, '-').replace(/%/g, '')); return isNum(v) ? v : null; };
 async function wwReadTon(w) {
   try {
     await wwGate('tonapi.io', 1100);

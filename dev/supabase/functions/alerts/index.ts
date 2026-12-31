@@ -289,9 +289,10 @@ Deno.serve(async (req) => {
   if (!SECRET) return json({ ok: false, error: 'config' }, 500);
   const sb = createClient(env('SUPABASE_URL'), SECRET, { auth: { persistSession: false, autoRefreshToken: false } });
   const url = new URL(req.url);
+  let daCasa = false; // pedido do nosso agendador (chave conferida): só ele recebe o motivo de uma falha
   try {
     if (req.method === 'GET') {
-      if (url.searchParams.has('health')) return json({ ok: true, fn: 'alerts', v: 2 });
+      if (url.searchParams.has('health')) return json({ ok: true, fn: 'alerts', v: 3 });
       if (url.searchParams.has('vapid')) { const k = await getKeys(sb); return json({ ok: true, key: k.vapid_public }); }
       return json({ ok: false, error: 'method' }, 405);
     }
@@ -300,6 +301,7 @@ Deno.serve(async (req) => {
     if (cron) {
       const k = await getKeys(sb);
       if (!sameKey(cron, k.cron_key)) return json({ ok: false, error: 'auth' }, 401);
+      daCasa = true;
       let b: Record<string, unknown> = {};
       try { b = await req.json(); } catch { /* corpo vazio */ }
       if (String(b.mode || '') === 'probe') return json({ ok: true, probe: await probe(sb) });
@@ -322,6 +324,8 @@ Deno.serve(async (req) => {
     }
     return json({ ok: false, error: 'action' }, 400);
   } catch (e) {
-    return json({ ok: false, error: 'server', detail: String((e as Error).message || e).slice(0, 200) }, 500);
+    const motivo = String((e as Error).message || e).slice(0, 200);
+    console.error('alerts:', motivo);
+    return json({ ok: false, error: 'server', ...(daCasa ? { detail: motivo } : {}) }, 500);
   }
 });
